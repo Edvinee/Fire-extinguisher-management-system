@@ -1,0 +1,39 @@
+{
+  "name": "tzw-fems-api",
+  "version": "1.0.0",
+  "description": "TZW LTD Fire Extinguisher Management System - RESTful Microservices API",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:generate": "prisma generate",
+    "db:generate:win": "powershell -ExecutionPolicy Bypass -File scripts/prisma-generate.ps1",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js",
+    "db:studio": "prisma studio",
+    "db:export": "node scripts/export-db.js",
+    "db:test": "node scripts/test-db-connection.js",
+    "smtp:test": "node scripts/test-smtp.js",
+    "dev:gateway": "node services/gateway/server.js",
+    "dev:microservices": "node scripts/start-microservices.js",
+    "stop:microservices": "node scripts/stop-microservices.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-validator": "^7.2.0",
+    "http-proxy-middleware": "^3.0.5",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.10.1",
+    "pdfkit": "^0.15.0",
+    "swagger-ui-express": "^5.0.1",
+    "yamljs": "^0.3.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}

@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: TZW Fire Extinguisher Management System API
+  description: RESTful Microservices API for TZW LTD - User, Auth, Extinguisher, Inspection, Reporting & Notification services
+  version: 1.0.0
+  contact:
+    name: TZW LTD Development Team
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+tags:
+  - name: Authentication Service
+  - name: User Management Service
+  - name: Fire Extinguisher Service
+  - name: Inspection Service
+  - name: Maintenance Service
+  - name: Reporting Service
+  - name: Notification Service
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [ADMIN, INSPECTOR, USER] }
+    RegisterRequest:
+      type: object
+      required: [firstName, lastName, email, password]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string }
+        password: { type: string, minLength: 8 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    FireExtinguisher:
+      type: object
+      properties:
+        serialNumber: { type: string }
+        location: { type: string }
+        type: { type: string, enum: [WATER, CO2, FOAM, DRY_CHEMICAL] }
+        size: { type: string, enum: [LB_2_5, LB_5, LB_9, LB_12] }
+        installationDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+        status: { type: string, enum: [ACTIVE, EXPIRED, MAINTENANCE, DECOMMISSIONED] }
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication Service]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { description: User registered }
+        '409': { description: Duplicate email }
+  /auth/login:
+    post:
+      tags: [Authentication Service]
+      summary: User login
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: Login successful with JWT }
+  /auth/logout:
+    post:
+      tags: [Authentication Service]
+      security: [{ bearerAuth: [] }]
+      summary: User logout
+      responses:
+        '200': { description: Logged out }
+  /auth/forgot-password:
+    post:
+      tags: [Authentication Service]
+      summary: Request password reset
+      responses:
+        '200': { description: Reset initiated }
+  /users/profile:
+    get:
+      tags: [User Management Service]
+      security: [{ bearerAuth: [] }]
+      summary: View profile
+      responses:
+        '200': { description: Profile data }
+    put:
+      tags: [User Management Service]
+      security: [{ bearerAuth: [] }]
+      summary: Update profile
+      responses:
+        '200': { description: Profile updated }
+  /users/change-password:
+    put:
+      tags: [User Management Service]
+      security: [{ bearerAuth: [] }]
+      summary: Change password
+      responses:
+        '200': { description: Password changed }
+  /users:
+    get:
+      tags: [User Management Service]
+      security: [{ bearerAuth: [] }]
+      summary: List all users (Admin)
+      responses:
+        '200': { description: User list }
+  /extinguishers:
+    get:
+      tags: [Fire Extinguisher Service]
+      security: [{ bearerAuth: [] }]
+      summary: List all fire extinguishers
+      responses:
+        '200': { description: Inventory list }
+    post:
+      tags: [Fire Extinguisher Service]
+      security: [{ bearerAuth: [] }]
+      summary: Register new fire extinguisher
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FireExtinguisher' }
+      responses:
+        '201': { description: Created }
+  /extinguishers/{id}:
+    get:
+      tags: [Fire Extinguisher Service]
+      security: [{ bearerAuth: [] }]
+      summary: View extinguisher details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Details }
+    put:
+      tags: [Fire Extinguisher Service]
+      security: [{ bearerAuth: [] }]
+      summary: Update extinguisher
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Fire Extinguisher Service]
+      security: [{ bearerAuth: [] }]
+      summary: Delete extinguisher (Admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Deleted }
+  /inspections:
+    get:
+      tags: [Inspection Service]
+      security: [{ bearerAuth: [] }]
+      summary: List inspections
+      responses:
+        '200': { description: Inspection list }
+  /inspections/schedule:
+    post:
+      tags: [Inspection Service]
+      security: [{ bearerAuth: [] }]
+      summary: Schedule inspection
+      responses:
+        '201': { description: Scheduled with notifications }
+  /maintenance:
+    get:
+      tags: [Maintenance Service]
+      security: [{ bearerAuth: [] }]
+      summary: Maintenance history
+      responses:
+        '200': { description: History }
+    post:
+      tags: [Maintenance Service]
+      security: [{ bearerAuth: [] }]
+      summary: Log maintenance activity
+      responses:
+        '201': { description: Logged }
+  /reports/inventory:
+    get:
+      tags: [Reporting Service]
+      security: [{ bearerAuth: [] }]
+      summary: Inventory report
+      responses:
+        '200': { description: Real-time inventory stats }
+  /reports/inspections:
+    get:
+      tags: [Reporting Service]
+      security: [{ bearerAuth: [] }]
+      summary: Inspection report
+      responses:
+        '200': { description: Pending, completed, overdue }
+  /reports/compliance:
+    get:
+      tags: [Reporting Service]
+      security: [{ bearerAuth: [] }]
+      summary: Compliance report
+      responses:
+        '200': { description: Expired and upcoming expirations }
+  /reports/maintenance:
+    get:
+      tags: [Reporting Service]
+      security: [{ bearerAuth: [] }]
+      summary: Maintenance report
+      responses:
+        '200': { description: Maintenance history and frequency }
+  /reports/export/csv/{reportType}:
+    get:
+      tags: [Reporting Service]
+      security: [{ bearerAuth: [] }]
+      summary: Export report as CSV
+      parameters:
+        - name: reportType
+          in: path
+          schema: { type: string, enum: [inventory, inspections, compliance, maintenance] }
+      responses:
+        '200': { description: CSV file }
+  /reports/export/pdf/{reportType}:
+    get:
+      tags: [Reporting Service]
+      security: [{ bearerAuth: [] }]
+      summary: Export report as PDF
+      parameters:
+        - name: reportType
+          in: path
+          schema: { type: string, enum: [inventory, inspections, compliance, maintenance] }
+      responses:
+        '200': { description: PDF file }
+  /notifications:
+    get:
+      tags: [Notification Service]
+      security: [{ bearerAuth: [] }]
+      summary: Get user notifications
+      responses:
+        '200': { description: Notification list }

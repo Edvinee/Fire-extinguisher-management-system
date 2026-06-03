@@ -1,0 +1,270 @@
+{
+  "info": {
+    "name": "TZW Fire Extinguisher Management System",
+    "description": "RESTful Microservices API — Auth, User, Extinguisher, Inspection, Reporting, Notification services via API Gateway (port 8080)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "0. Gateway",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Authentication Service",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set('token', pm.response.json().data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Validate Token",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/validate" }
+        },
+        {
+          "name": "Verify Email (POST)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"PASTE_TOKEN_HERE\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/verify-email"
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "2. User Management Service",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/profile" }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"System\",\n  \"lastName\": \"Administrator\"\n}"
+            },
+            "url": "{{baseUrl}}/users/profile"
+          }
+        },
+        {
+          "name": "List Users (Admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"New\",\n  \"lastName\": \"Inspector\",\n  \"email\": \"new.inspector@tzw.ltd\",\n  \"password\": \"Password123!\",\n  \"role\": \"INSPECTOR\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Change User Role (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"INSPECTOR\"\n}" },
+            "url": "{{baseUrl}}/users/{{userId}}/role"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Password123!\",\n  \"newPassword\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/users/change-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Fire Extinguisher Service",
+      "item": [
+        {
+          "name": "List Extinguishers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/extinguishers" }
+        },
+        {
+          "name": "Create Extinguisher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.environment.set('extinguisherId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"FE-POSTMAN-001\",\n  \"location\": \"Building A - Lobby\",\n  \"type\": \"DRY_CHEMICAL\",\n  \"size\": \"LB_5\",\n  \"installationDate\": \"2024-01-01\",\n  \"expiryDate\": \"2026-12-31\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{baseUrl}}/extinguishers"
+          }
+        },
+        {
+          "name": "Get Extinguisher by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/extinguishers/{{extinguisherId}}" }
+        },
+        {
+          "name": "Update Extinguisher",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"FE-POSTMAN-001\",\n  \"location\": \"Building A - Floor 2\",\n  \"type\": \"CO2\",\n  \"size\": \"LB_9\",\n  \"installationDate\": \"2024-01-01\",\n  \"expiryDate\": \"2026-12-31\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{baseUrl}}/extinguishers/{{extinguisherId}}"
+          }
+        },
+        {
+          "name": "Delete Extinguisher",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/extinguishers/{{extinguisherId}}" }
+        }
+      ]
+    },
+    {
+      "name": "4. Inspection Service",
+      "item": [
+        {
+          "name": "List Inspections",
+          "request": { "method": "GET", "url": "{{baseUrl}}/inspections" }
+        },
+        {
+          "name": "Schedule Inspection",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"extinguisherId\": \"{{extinguisherId}}\",\n  \"scheduledDate\": \"2026-06-15\",\n  \"scheduledTime\": \"10:00\"\n}"
+            },
+            "url": "{{baseUrl}}/inspections/schedule"
+          }
+        },
+        {
+          "name": "Log Maintenance",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"extinguisherId\": \"{{extinguisherId}}\",\n  \"actionTaken\": \"Pressure check and recharge\",\n  \"maintenanceDate\": \"2026-06-01\",\n  \"issuesIdentified\": \"Low pressure\",\n  \"notes\": \"Recommend quarterly checks\"\n}"
+            },
+            "url": "{{baseUrl}}/maintenance"
+          }
+        },
+        {
+          "name": "List Maintenance",
+          "request": { "method": "GET", "url": "{{baseUrl}}/maintenance" }
+        }
+      ]
+    },
+    {
+      "name": "5. Reporting Service",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/reports/dashboard" } },
+        { "name": "Inventory Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/inventory" } },
+        { "name": "Inspection Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/inspections" } },
+        { "name": "Compliance Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/compliance" } },
+        { "name": "Maintenance Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/maintenance" } },
+        { "name": "Export CSV - Inventory", "request": { "method": "GET", "url": "{{baseUrl}}/reports/export/csv/inventory" } },
+        { "name": "Export PDF - Inventory", "request": { "method": "GET", "url": "{{baseUrl}}/reports/export/pdf/inventory" } }
+      ]
+    },
+    {
+      "name": "6. Notification Service",
+      "item": [
+        { "name": "List Notifications", "request": { "method": "GET", "url": "{{baseUrl}}/notifications" } },
+        { "name": "Mark All Read", "request": { "method": "PATCH", "url": "{{baseUrl}}/notifications/read-all" } }
+      ]
+    }
+  ]
+}

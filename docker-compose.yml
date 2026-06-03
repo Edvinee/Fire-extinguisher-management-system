@@ -1,0 +1,144 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tzw-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tzw_fems
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tzw_fems"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-init:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_ENTRY: scripts/docker-db-init.js
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tzw_fems?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  auth-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/auth-service/server.js
+    environment: &service-env
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tzw_fems?schema=public
+      JWT_SECRET: TZW-FEMS-Docker-JWT-Secret-Min-32-Characters-Long
+      JWT_EXPIRES_IN: 24h
+      FRONTEND_URL: http://localhost:5173
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      PORT: 8081
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  user-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/user-service/server.js
+    environment:
+      <<: *service-env
+      PORT: 8082
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  extinguisher-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/extinguisher-service/server.js
+    environment:
+      <<: *service-env
+      PORT: 8083
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  inspection-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/inspection-service/server.js
+    environment:
+      <<: *service-env
+      PORT: 8084
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  reporting-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/reporting-service/server.js
+    environment:
+      <<: *service-env
+      PORT: 8085
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  notification-service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/notification-service/server.js
+    environment:
+      <<: *service-env
+      PORT: 8086
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  api-gateway:
+    build:
+      context: ./backend
+      args:
+        SERVICE_ENTRY: services/gateway/server.js
+    container_name: tzw-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      FRONTEND_URL: http://localhost:5173
+      AUTH_SERVICE_URL: http://auth-service:8081
+      USER_SERVICE_URL: http://user-service:8082
+      EXTINGUISHER_SERVICE_URL: http://extinguisher-service:8083
+      INSPECTION_SERVICE_URL: http://inspection-service:8084
+      REPORTING_SERVICE_URL: http://reporting-service:8085
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+    depends_on:
+      - auth-service
+      - user-service
+      - extinguisher-service
+      - inspection-service
+      - reporting-service
+      - notification-service
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  postgres_data:

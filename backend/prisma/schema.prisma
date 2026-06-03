@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String    @id @default(uuid())
+  firstName               String
+  lastName                String
+  email                   String    @unique
+  passwordHash            String
+  role                    String    @default("USER")
+  enabled                 Boolean   @default(true)
+  emailVerified           Boolean   @default(false)
+  verificationToken       String?
+  verificationTokenExpiry DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  resetTokens          PasswordResetToken[]
+  scheduledInspections Inspection[]         @relation("ScheduledBy")
+  assignedInspections  Inspection[]         @relation("Inspector")
+  maintenanceLogs      MaintenanceLog[]
+  notifications        Notification[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+}
+
+model FireExtinguisher {
+  id               String   @id @default(uuid())
+  serialNumber     String   @unique
+  location         String
+  type             String
+  size             String
+  installationDate DateTime
+  expiryDate       DateTime
+  status           String   @default("ACTIVE")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  inspections     Inspection[]
+  maintenanceLogs MaintenanceLog[]
+}
+
+model Inspection {
+  id             String           @id @default(uuid())
+  extinguisherId String
+  extinguisher   FireExtinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Cascade)
+  scheduledById  String
+  scheduledBy    User             @relation("ScheduledBy", fields: [scheduledById], references: [id])
+  inspectorId    String?
+  inspector      User?            @relation("Inspector", fields: [inspectorId], references: [id])
+  inspectionDate DateTime
+  inspectionTime String
+  status         String           @default("SCHEDULED")
+  resultNotes    String?
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model MaintenanceLog {
+  id                      String           @id @default(uuid())
+  extinguisherId          String
+  extinguisher            FireExtinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Cascade)
+  inspectorId             String
+  inspector               User             @relation(fields: [inspectorId], references: [id])
+  actionTaken             String
+  maintenanceDate         DateTime
+  issuesIdentified        String?
+  notesAndRecommendations String?
+  createdAt               DateTime         @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
